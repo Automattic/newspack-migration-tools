@@ -1,6 +1,6 @@
 <?php
 
-namespace Newspack\MigrationTools\Util;
+namespace Newspack\MigrationTools\Logic;
 
 use TablePress as TablePress_Plugin;
 use TablePress_Admin_Controller;
