@@ -8,6 +8,16 @@ namespace Newspack\MigrationTools\Logic;
 class Bylines {
 
 	/**
+	 * Newspack custom byline post meta: the byline text, with optional author tokens.
+	 */
+	public const META_KEY_BYLINE = '_newspack_byline';
+
+	/**
+	 * Newspack custom byline post meta: whether the custom byline is shown.
+	 */
+	public const META_KEY_ACTIVE = '_newspack_byline_active';
+
+	/**
 	 * Parses byline string into author names:
 	 *   - can explode by multiple separators,
 	 *   - trims each individual exploded part/author name,
@@ -81,8 +91,9 @@ class Bylines {
 				continue;
 			}
 
-			// Explode and trim each exploded part.
-			$byline_exploded_parts = array_map( 'trim', explode( $separator, $byline ) );
+			// Explode and trim each exploded part. Split case-insensitively, like the stripos() check above,
+			// or a separator in another case would never split and the recursion would not end.
+			$byline_exploded_parts = array_map( 'trim', preg_split( '/' . preg_quote( $separator, '/' ) . '/i', $byline ) );
 			
 			// Recursively parse each exploded part to explode everything by all separators.
 			$result = [];
@@ -100,5 +111,69 @@ class Bylines {
 		$byline = trim( $byline );
 
 		return [ $byline ];
+	}
+
+	/**
+	 * Get a Newspack custom byline author token. On render, Newspack links it to the user's author archive
+	 * and shows the user's current display name instead of the text.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $text    Text shown only when the user does not exist.
+	 *
+	 * @return string E.g. `[Author id=12]Jane Doe[/Author]`.
+	 */
+	public function get_author_token( int $user_id, string $text ): string {
+		return sprintf( '[Author id=%d]%s[/Author]', $user_id, $text );
+	}
+
+	/**
+	 * Get the active Newspack custom byline of a post.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return string The byline, or an empty string when the post has none or it is not active.
+	 */
+	public function get_custom_byline( int $post_id ): string {
+		if ( ! get_post_meta( $post_id, self::META_KEY_ACTIVE, true ) ) {
+			return '';
+		}
+
+		return (string) get_post_meta( $post_id, self::META_KEY_BYLINE, true );
+	}
+
+	/**
+	 * Check whether a post's active Newspack custom byline is the given byline.
+	 *
+	 * The comparison applies the sanitization of the registered meta, so a byline saved through the
+	 * meta API matches the value it was saved from.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $byline  Byline, with optional author tokens.
+	 *
+	 * @return bool
+	 */
+	public function is_custom_byline_set( int $post_id, string $byline ): bool {
+		$expected = sanitize_meta( self::META_KEY_BYLINE, $byline, 'post', (string) get_post_type( $post_id ) );
+
+		return '' !== $expected && $this->get_custom_byline( $post_id ) === $expected;
+	}
+
+	/**
+	 * Set and activate a Newspack custom byline. Only post meta is written, so `post_modified` is unchanged.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $byline  Byline, with optional author tokens (see get_author_token()). Printed as is, so include any "By" prefix.
+	 *
+	 * @return bool True if the post now shows the byline.
+	 */
+	public function set_custom_byline( int $post_id, string $byline ): bool {
+		if ( '' === trim( $byline ) || ! get_post( $post_id ) ) {
+			return false;
+		}
+
+		update_post_meta( $post_id, self::META_KEY_BYLINE, wp_slash( $byline ) );
+		update_post_meta( $post_id, self::META_KEY_ACTIVE, true );
+
+		return $this->is_custom_byline_set( $post_id, $byline );
 	}
 }
