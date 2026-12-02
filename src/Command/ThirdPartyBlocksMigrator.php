@@ -205,8 +205,8 @@ class ThirdPartyBlocksMigrator implements WpCliCommandInterface {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$post_ids = $wpdb->get_col(
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where contains only generated placeholders; all values are prepared below.
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where holds only placeholders.
 				"SELECT ID FROM {$wpdb->posts}
 				WHERE post_type <> 'revision'
 				AND post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )
@@ -214,6 +214,7 @@ class ThirdPartyBlocksMigrator implements WpCliCommandInterface {
 				ORDER BY ID",
 				$likes
 			)
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		);
 
 		return array_map( 'intval', $post_ids );

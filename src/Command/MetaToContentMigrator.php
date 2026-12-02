@@ -90,7 +90,7 @@ class MetaToContentMigrator implements WpCliCommandInterface {
 			// Get all the posts.
 			$posts = get_posts(
 				[
-					'posts_per_page' => -1,
+					'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- Process all matching posts.
 					'post_status'    => 'publish',
 					'post_type'      => 'post',
 					// phpcs:ignore Squiz.PHP.CommentedOutCode.Found

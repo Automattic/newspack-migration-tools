@@ -145,8 +145,8 @@ class ThirdPartyBlockConverters {
 			return [];
 		}
 
-		$is_story = str_starts_with( $data_src, 'story/' );
-		$html     = sprintf(
+		$is_story   = str_starts_with( $data_src, 'story/' );
+		$html       = sprintf(
 			'<div class="%1$s" data-src="%2$s"><script src="%3$s"></script><noscript><img src="%4$s" width="100%%" alt="%5$s" /></noscript></div>',
 			$is_story ? 'flourish-embed' : 'flourish-embed flourish-chart',
 			esc_attr( $data_src ),

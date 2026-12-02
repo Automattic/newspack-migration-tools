@@ -82,7 +82,7 @@ class PostsTest extends WP_UnitTestCase {
 			[
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- Count all matching test posts.
 			]
 		);
 		$this->assertCount( 1, $post_count );

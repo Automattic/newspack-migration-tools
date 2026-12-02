@@ -338,7 +338,7 @@ class IndiegrafCSVImporterTest extends WP_UnitTestCase {
 		$new_header_length = strpos( $result, "\r\n" ) + 2;
 		$this->assertSame( $body, substr( $result, $new_header_length ), 'Body bytes changed.' );
 		$this->assertSame( [ 'ID', 'Title', 'Content', 'Title2', 'Indie Ads', 'Indie Ads2' ], str_getcsv( substr( $result, 0, $new_header_length - 2 ), ',', '"', '' ) );
-		$this->assertSame( $header . $body, file_get_contents( $this->dir . '/fixture__originalBackup.csv' ) );
+		$this->assertSame( $header . $body, file_get_contents( $this->dir . '/fixture__originalBackup.csv' ) ); // phpcs:ignore WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- This reads a local fixture.
 		$this->assertSame( [ "{$path}: Removed the UTF-8 BOM. Column 'Title' #2 (col 4) was renamed to 'Title2'. Column 'Indie Ads' #2 (col 6) was renamed to 'Indie Ads2'. Backup: {$this->dir}/fixture__originalBackup.csv" ], $this->logger->messages );
 
 		$rows = iterator_to_array( ( new CsvIterator() )->items( $path, ',' ), false );

@@ -62,7 +62,7 @@ class Taxonomy {
 		$posts_with_both_terms = get_posts(
 			[
 				'fields'           => 'ids',
-				'posts_per_page'   => -1,
+				'posts_per_page'   => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- All matching posts are needed.
 				'post_type'        => 'any',
 				'post_status'      => 'any',
 				'suppress_filters' => true, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters -- Suppress filters is needed here.

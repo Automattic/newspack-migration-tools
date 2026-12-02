@@ -313,7 +313,7 @@ SQL;
 		//phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		return get_posts(
 			[
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- This helper returns all matching posts.
 				// Target all post_types.
 				'post_type'      => $post_types,
 				//phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -445,7 +445,7 @@ SQL;
 	public function get_all_posts( $post_type = 'post', $post_status = array( 'publish', 'pending', 'draft', 'auto-draft', 'future', 'private', 'inherit', 'trash' ) ) {
 		return get_posts(
 			array(
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- This helper returns all matching posts.
 				'post_type'      => $post_type,
 				// `'post_status' => 'any'` doesn't work as expected.
 				'post_status'    => $post_status,

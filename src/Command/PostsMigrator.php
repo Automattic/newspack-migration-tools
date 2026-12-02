@@ -736,7 +736,7 @@ class PostsMigrator implements WpCliCommandInterface {
 			array_merge(
 				$query_base_params,
 				[
-					'posts_per_page' => -1,
+					'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- Process all matching posts.
 					'no_found_rows'  => true,
 					'meta_query'     => $meta_query, //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 				]
