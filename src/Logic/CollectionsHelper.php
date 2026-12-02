@@ -56,9 +56,72 @@ class CollectionsHelper {
 			throw new Exception( 'Newspack Plugin is not installed or active.' );
 		}
 
-		if ( ! class_exists( Collections::class ) || ! Collections::is_feature_enabled() ) {
+		if ( ! self::is_module_active() ) {
 			throw new Exception( 'Collections module is not enabled.' );
 		}
+	}
+
+	/**
+	 * Whether the Newspack Collections module is enabled and active.
+	 *
+	 * Without an active module the post type, taxonomies and Sync hooks are not registered,
+	 * so collection posts would not get their linked terms.
+	 *
+	 * @return bool
+	 */
+	public static function is_module_active(): bool {
+		return class_exists( Collections::class ) && Collections::is_module_active();
+	}
+
+	/**
+	 * Converts an existing post to a Collection in place, keeping its ID, title, slug, dates and content.
+	 *
+	 * The post type is changed with SQL, which fires no save hooks, creates no revision and keeps post_modified.
+	 * Newspack's Sync then creates (or links) the collection term.
+	 *
+	 * @param int $post_id The post ID.
+	 * @return int|WP_Error The linked collection term ID, or WP_Error.
+	 */
+	public function convert_post_to_collection( int $post_id ): int|WP_Error {
+		global $wpdb;
+
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return new WP_Error( 'invalid_post', sprintf( 'Post %d not found.', $post_id ) );
+		}
+
+		$collection_post_type = $this->get_collection_post_type();
+
+		if ( $collection_post_type !== $post->post_type ) {
+			// Collection titles can not contain commas because of a known core issue, re: https://core.trac.wordpress.org/ticket/14691.
+			if ( str_contains( $post->post_title, ',' ) ) {
+				return new WP_Error( 'invalid_collection_title', 'Collection title cannot contain a comma.' );
+			}
+
+			if ( \Newspack\Collections\Post_Type::title_exists( $post->post_title, $post_id ) ) {
+				return new WP_Error( 'duplicate_collection_title', sprintf( 'Another collection is titled "%s".', $post->post_title ) );
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->update( $wpdb->posts, [ 'post_type' => $collection_post_type ], [ 'ID' => $post_id ] );
+			if ( false === $updated ) {
+				return new WP_Error( 'db_update_failed', sprintf( 'Could not update the post type of post %d: %s', $post_id, $wpdb->last_error ) );
+			}
+
+			clean_post_cache( $post_id );
+			$post = get_post( $post_id );
+		}
+
+		if ( ! $this->get_collection_linked_term_id( $post_id ) ) {
+			\Newspack\Collections\Sync::handle_post_save( $post_id, $post );
+		}
+
+		$term_id = $this->get_collection_linked_term_id( $post_id );
+		if ( ! $term_id ) {
+			return new WP_Error( 'collection_term_not_linked', sprintf( 'No collection term is linked to post %d.', $post_id ) );
+		}
+
+		return $term_id;
 	}
 
 	/**
@@ -295,6 +358,25 @@ class CollectionsHelper {
 		$collection_categories_terms_ids = array_map( 'intval', $collection_categories_terms_ids );
 
 		wp_set_post_terms( $post_id, $collection_categories_terms_ids, $this->get_collection_category_taxonomy(), true );
+	}
+
+	/**
+	 * Sets or clears the cover story flag of a post.
+	 *
+	 * The flag is global per post: a cover story is shown as such in every collection it belongs to.
+	 *
+	 * @param int  $post_id        The post ID.
+	 * @param bool $is_cover_story Whether the post is a cover story.
+	 * @return void
+	 */
+	public function set_cover_story( int $post_id, bool $is_cover_story ): void {
+		$meta_key = \Newspack\Collections\Post_Meta::$prefix . 'is_cover_story';
+
+		if ( $is_cover_story ) {
+			update_post_meta( $post_id, $meta_key, true );
+		} else {
+			delete_post_meta( $post_id, $meta_key );
+		}
 	}
 
 	/**
