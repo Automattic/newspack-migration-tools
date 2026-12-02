@@ -943,7 +943,7 @@ class CoAuthorsPlusHelper {
 
 			return get_posts(
 				[
-					'numberposts' => -1,
+					'numberposts' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_numberposts -- Return all requested posts.
 					'post__in'    => $post_ids,
 				]
 			);

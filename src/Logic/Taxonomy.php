@@ -27,6 +27,16 @@ class Taxonomy {
 	public const UNIQUE_TAG_IDENTIFIER_META_KEY = '_nmt_tag_uniqid';
 
 	/**
+	 * Term meta key which enables the Newspack tag label on a tag.
+	 */
+	public const TAG_LABEL_ENABLED_META_KEY = '_np_label_enabled';
+
+	/**
+	 * Term meta key for a Newspack tag label text which differs from the tag name.
+	 */
+	public const TAG_LABEL_FLAG_META_KEY = '_np_label_flag';
+
+	/**
 	 * Fixes counts for taxonomy.
 	 *
 	 * @param string $taxonomy Taxonomy, e.g. 'category'.
@@ -62,7 +72,7 @@ class Taxonomy {
 		$posts_with_both_terms = get_posts(
 			[
 				'fields'           => 'ids',
-				'posts_per_page'   => -1,
+				'posts_per_page'   => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- All matching posts are needed.
 				'post_type'        => 'any',
 				'post_status'      => 'any',
 				'suppress_filters' => true, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters -- Suppress filters is needed here.
@@ -339,6 +349,35 @@ class Taxonomy {
 		}
 
 		return $result['term_id'];
+	}
+
+	/**
+	 * Enables the Newspack tag label on a tag, so that posts with that tag show it.
+	 *
+	 * @param int         $term_id Tag term ID.
+	 * @param string|null $flag    Label text. Null leaves the stored text as is; a tag without it shows its name.
+	 *
+	 * @return bool|WP_Error True on success, WP_Error if the tag doesn't exist or the meta can't be saved.
+	 */
+	public function set_tag_label( int $term_id, ?string $flag = null ): bool|WP_Error {
+		if ( ! get_term( $term_id, 'post_tag' ) instanceof WP_Term ) {
+			return new WP_Error( 'invalid_tag', sprintf( 'Term %d is not a tag.', $term_id ) );
+		}
+
+		$meta = [ self::TAG_LABEL_ENABLED_META_KEY => '1' ];
+		if ( null !== $flag ) {
+			$meta[ self::TAG_LABEL_FLAG_META_KEY ] = sanitize_text_field( $flag );
+		}
+
+		foreach ( $meta as $key => $value ) {
+			// update_term_meta() returns false for an unchanged value, so only WP_Error means failure.
+			$result = update_term_meta( $term_id, $key, $value );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+		}
+
+		return true;
 	}
 
 	/**

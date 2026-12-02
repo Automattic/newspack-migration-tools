@@ -313,7 +313,7 @@ SQL;
 		//phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		return get_posts(
 			[
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- This helper returns all matching posts.
 				// Target all post_types.
 				'post_type'      => $post_types,
 				//phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
@@ -445,7 +445,7 @@ SQL;
 	public function get_all_posts( $post_type = 'post', $post_status = array( 'publish', 'pending', 'draft', 'auto-draft', 'future', 'private', 'inherit', 'trash' ) ) {
 		return get_posts(
 			array(
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- This helper returns all matching posts.
 				'post_type'      => $post_type,
 				// `'post_status' => 'any'` doesn't work as expected.
 				'post_status'    => $post_status,
@@ -827,5 +827,26 @@ SQL;
 		wp_save_post_revision( $post_id );
 
 		return self::update_post_without_modified_date( $postarr, $wp_error, $fire_after_hooks );
+	}
+
+	/**
+	 * Writes post_content directly to the posts table, leaving every other column, post_modified included, unchanged.
+	 *
+	 * Under WP-CLI there is no user with `unfiltered_html`, so wp_update_post() runs kses, which strips `<script>`,
+	 * `<svg>`, `<style>` and `data-*` attributes from content. This write skips kses and all save hooks.
+	 *
+	 * @param int    $post_id      Post ID.
+	 * @param string $post_content New post content, unslashed.
+	 *
+	 * @return bool True if the row was updated, false if the write failed or the content was already the same.
+	 */
+	public static function update_post_content_unfiltered( int $post_id, string $post_content ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$updated = $wpdb->update( $wpdb->posts, [ 'post_content' => $post_content ], [ 'ID' => $post_id ] );
+		clean_post_cache( $post_id );
+
+		return (bool) $updated;
 	}
 }

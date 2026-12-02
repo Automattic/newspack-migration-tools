@@ -157,6 +157,83 @@ class Sponsors {
 	}
 
 	/**
+	 * Make sure a published sponsor has its shadow term. The Sponsors plugin pairs the two by slug.
+	 *
+	 * @param int $sponsor_id The sponsor post ID.
+	 *
+	 * @return bool True if the sponsor has a shadow term with its slug, false on failure.
+	 */
+	public function ensure_shadow_term( int $sponsor_id ): bool {
+		$sponsor_post = get_post( $sponsor_id );
+		if ( ! $sponsor_post || self::SPONSORS_POST_TYPE !== $sponsor_post->post_type || 'publish' !== $sponsor_post->post_status ) {
+			$this->logger->error( sprintf( 'Post ID %d is not a published sponsor', $sponsor_id ) );
+			return false;
+		}
+
+		if ( get_term_by( 'slug', $sponsor_post->post_name, self::SPONSORS_TAXONOMY ) ) {
+			return true;
+		}
+
+		$term = get_term_by( 'name', $sponsor_post->post_title, self::SPONSORS_TAXONOMY );
+		if ( ! $term ) {
+			return $this->create_shadow_term( $sponsor_id );
+		}
+
+		$updated = wp_update_term( $term->term_id, self::SPONSORS_TAXONOMY, [ 'slug' => $sponsor_post->post_name ] );
+		if ( is_wp_error( $updated ) ) {
+			$this->logger->error( sprintf( 'Failed to update the shadow term of sponsor %d: %s', $sponsor_id, $updated->get_error_message() ) );
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Set the sponsor logo, which is the sponsor's featured image.
+	 *
+	 * @param int $sponsor_id    The sponsor post ID.
+	 * @param int $attachment_id Image attachment ID.
+	 *
+	 * @return bool True if the image is the sponsor's logo, false on failure.
+	 */
+	public function set_sponsor_logo( int $sponsor_id, int $attachment_id ): bool {
+		if ( self::SPONSORS_POST_TYPE !== get_post_type( $sponsor_id ) || ! wp_attachment_is_image( $attachment_id ) ) {
+			$this->logger->error( sprintf( 'Cannot set attachment %d as the logo of sponsor %d', $attachment_id, $sponsor_id ) );
+			return false;
+		}
+
+		if ( get_post_thumbnail_id( $sponsor_id ) === $attachment_id ) {
+			return true;
+		}
+
+		if ( ! set_post_thumbnail( $sponsor_id, $attachment_id ) ) {
+			$this->logger->error( sprintf( 'Failed to set the logo of sponsor %d', $sponsor_id ) );
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Whether a sponsor is directly assigned to a post.
+	 *
+	 * @param int $sponsor_id The sponsor post ID.
+	 * @param int $post_id    The sponsored post ID.
+	 *
+	 * @return bool
+	 */
+	public function post_has_sponsor( int $sponsor_id, int $post_id ): bool {
+		$sponsor_post = get_post( $sponsor_id );
+		if ( ! $sponsor_post || self::SPONSORS_POST_TYPE !== $sponsor_post->post_type ) {
+			return false;
+		}
+
+		$term = get_term_by( 'slug', $sponsor_post->post_name, self::SPONSORS_TAXONOMY );
+
+		return $term && has_term( $term->term_id, self::SPONSORS_TAXONOMY, $post_id );
+	}
+
+	/**
 	 * Set sponsor meta fields
 	 *
 	 * @param int   $sponsor_id The sponsor post ID.

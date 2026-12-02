@@ -136,7 +136,7 @@ class CssMigrator implements WpCliCommandInterface {
 		wp_cache_flush();
 
 		$args  = array(
-			'posts_per_page' => -1,
+			'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- Process all custom CSS posts.
 			'post_type'      => 'custom_css',
 		);
 		$query = new \WP_Query( $args );

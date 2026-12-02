@@ -32,6 +32,7 @@ class WpCliCommands {
 			PostsMigrator::class,
 			SettingsMigrator::class,
 			ShortcodesMigrator::class,
+			ThirdPartyBlocksMigrator::class,
 			WooCommMigrator::class,
 		];
 

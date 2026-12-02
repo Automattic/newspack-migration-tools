@@ -51,32 +51,37 @@ class SimpleLocalAvatars {
 			require_once $plugin_path . '/simple-local-avatars/simple-local-avatars.php';
 		}
 
-		$this->simple_local_avatars = new Simple_Local_Avatars();
+		// A second instance would register all of the plugin's hooks again.
+		global $simple_local_avatars;
+		$this->simple_local_avatars = $simple_local_avatars instanceof Simple_Local_Avatars ? $simple_local_avatars : new Simple_Local_Avatars();
 	}
 
 	/**
-	 * Attach an avatar to a user through Simple Local Avatars
+	 * Attach an avatar to a user through Simple Local Avatars.
 	 *
-	 * @param int    $user_id The user ID.
-	 * @param int    $attachment_id The attachment ID that has the avatar.
-	 * @param string $rating The avatar rating (G, PG, R, X).
+	 * Does not rewrite an avatar which is already the given attachment, because Simple Local Avatars
+	 * deletes the resized avatar files on every assignment.
 	 *
-	 * @return boolean True on success, false otherwise
+	 * @param int    $user_id       The user ID.
+	 * @param int    $attachment_id The ID of an image attachment.
+	 * @param string $rating        The avatar rating (G, PG, R, X).
+	 *
+	 * @return bool True if the user's avatar is the attachment, false for an invalid user or attachment, or a failed write.
 	 */
-	public function assign_avatar( $user_id, $attachment_id, $rating = '' ) {
+	public function assign_avatar( int $user_id, int $attachment_id, string $rating = '' ): bool {
+		if ( ! get_userdata( $user_id ) || ! wp_attachment_is_image( $attachment_id ) ) {
+			return false;
+		}
 
-		// Assign avatar and rating.
-		$this->simple_local_avatars->assign_new_user_avatar( (int) $attachment_id, $user_id );
+		if ( (int) $this->get_local_avatar_attachment_id( $user_id ) !== $attachment_id ) {
+			$this->simple_local_avatars->assign_new_user_avatar( $attachment_id, $user_id );
+		}
+
 		if ( '' !== $rating ) {
 			update_user_meta( $user_id, self::AVATAR_RATING_META_KEY, $rating );
 		}
 
-		// Check that the avatar was actually imported.
-		if ( ! did_action( 'simple_local_avatar_updated' ) ) {
-			return false;
-		}
-
-		return true;
+		return (int) $this->get_local_avatar_attachment_id( $user_id ) === $attachment_id;
 	}
 
 	/**

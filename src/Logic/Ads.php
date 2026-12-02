@@ -17,7 +17,7 @@ class Ads {
 	public function get_all_ad_units( $post_status = [ 'publish', 'draft' ] ) {
 		return get_posts(
 			[
-				'posts_per_page' => -1,
+				'posts_per_page' => -1, // phpcs:ignore WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page -- This helper returns all ad units.
 				'post_type'      => [ self::ADS_POST_TYPE ],
 				'post_status'    => $post_status,
 			] 

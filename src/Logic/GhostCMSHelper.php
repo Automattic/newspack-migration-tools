@@ -206,7 +206,7 @@ class GhostCMSHelper {
 			$this->log( 'JSON file not found.', LogLevel::ERROR, true );
 		}
 
-		$json = json_decode( file_get_contents( $assoc_args['json-file'] ), null, 2147483647 );
+		$json = json_decode( file_get_contents( $assoc_args['json-file'] ), null, 2147483647 ); // phpcs:ignore WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- The input is a local file.
 
 		if ( ! is_object( $json ) || 0 != json_last_error() || 'No error' != json_last_error_msg() ) {
 			$this->log( 'JSON file could not be parsed.', LogLevel::ERROR, true );
