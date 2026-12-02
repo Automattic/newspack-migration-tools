@@ -152,7 +152,7 @@ class GutenbergBlockGenerator {
 	 * @param string    $transition       Slideshow transition (slide or fade).
 	 * @param int|false $autoplay         False de disable, on the delay in seconds.
 	 * @param string    $image_size       Image size (thumbnail, medium, large, full).
-	 * @param array     $custom_captions  Optional associative array of custom captions keyed by attachment ID. If provided, will use this caption instead of the attachment excerpt/title.
+	 * @param array     $custom_captions  Optional associative array of custom captions keyed by attachment ID. If provided, will use this caption instead of the attachment excerpt. Slides without either get no caption. Alt text comes from the attachment's alt text.
 	 *
 	 * @return array to be used in the serialize_blocks function to get the raw content of a Gutenberg Block.
 	 */
@@ -180,19 +180,17 @@ class GutenbergBlockGenerator {
         ';
 
 		foreach ( $attachment_posts as $attachment_post ) {
-			// Priority: custom caption → attachment excerpt → attachment title
-			if ( ! empty( $custom_captions[ $attachment_post->ID ] ) ) {
-				$caption = wp_kses_post( $custom_captions[ $attachment_post->ID ] );
-			} elseif ( ! empty( $attachment_post->post_excerpt ) ) {
-				$caption = $attachment_post->post_excerpt;
-			} else {
-				$caption = $attachment_post->post_title;
-			}
+			// Attachment titles are often file names, so they are never used as caption or alt text.
+			$caption     = ! empty( $custom_captions[ $attachment_post->ID ] )
+				? wp_kses_post( $custom_captions[ $attachment_post->ID ] )
+				: $attachment_post->post_excerpt;
+			$alt         = get_post_meta( $attachment_post->ID, '_wp_attachment_image_alt', true );
+			$caption_tag = '' !== $caption ? '<figcaption class="wp-block-jetpack-slideshow_caption gallery-caption">' . $caption . '</figcaption>' : '';
 
 			$slideshow_content .= '<li class="wp-block-jetpack-slideshow_slide swiper-slide">
             <figure>
-            <img alt="' . $attachment_post->post_title . '" class="wp-block-jetpack-slideshow_image wp-image-' . $attachment_post->ID . '" data-id="' . $attachment_post->ID . '" src="' . wp_get_attachment_url( $attachment_post->ID ) . '"/>
-            <figcaption class="wp-block-jetpack-slideshow_caption gallery-caption">' . $caption . '</figcaption>
+            <img alt="' . esc_attr( $alt ) . '" class="wp-block-jetpack-slideshow_image wp-image-' . $attachment_post->ID . '" data-id="' . $attachment_post->ID . '" src="' . wp_get_attachment_url( $attachment_post->ID ) . '"/>
+            ' . $caption_tag . '
             </figure>
             </li>';
 		}
