@@ -284,10 +284,15 @@ class GutenbergBlockGenerator {
 	 * @param ?string  $custom_link            If provided, will set custom link. Overrides $link_to_attachment_url.
 	 * @param bool     $hide_caption           Whether to hide the caption. Defaults to false.
 	 * @param ?string  $custom_caption         If provided, will use this caption instead of the attachment excerpt.
+	 *                                         An empty string means no caption.
+	 * @param ?string  $custom_alt             If provided, will use this alt text instead of the attachment's.
+	 * @param ?string  $width                  CSS width of the image, e.g. "50%" or "300px". Resizes the image
+	 *                                         the way the editor does, with the `width` attribute and the
+	 *                                         `is-resized` class.
 	 *
 	 * @return array to be used in the serialize_blocks function to get the raw content of a Gutenberg Block.
 	 */
-	public function get_image( $attachment_post, $size = 'full', $link_to_attachment_url = true, $classname = null, $align = null, $custom_link = null, $hide_caption = false, $custom_caption = null ) {
+	public function get_image( $attachment_post, $size = 'full', $link_to_attachment_url = true, $classname = null, $align = null, $custom_link = null, $hide_caption = false, $custom_caption = null, ?string $custom_alt = null, ?string $width = null ) {
 		// Validate size.
 		if ( ! in_array( $size, [ 'thumbnail', 'medium', 'large', 'full' ] ) ) {
 			$size = 'full';
@@ -302,7 +307,7 @@ class GutenbergBlockGenerator {
 		}
 
 		$caption_tag   = ! empty( $caption_text ) && ! $hide_caption ? '<figcaption class="wp-element-caption">' . $caption_text . '</figcaption>' : '';
-		$image_alt     = get_post_meta( $attachment_post->ID, '_wp_attachment_image_alt', true );
+		$image_alt     = $custom_alt ?? (string) get_post_meta( $attachment_post->ID, '_wp_attachment_image_alt', true );
 		$image_url     = Attachments::get_attachment_image_src( $attachment_post->ID, $size )[0];
 		$attachment_id = $attachment_post->ID;
 
@@ -333,9 +338,20 @@ class GutenbergBlockGenerator {
 			$attrs['align'] = $align;
 		}
 
-		$figure_class = 'wp-block-image size-' . $size . ( $classname ? " $classname" : '' ) . ( $align ? " align$align" : '' );
+		if ( $width ) {
+			$attrs['width'] = $width;
+		}
 
-		$content = '<figure class="' . $figure_class . '">' . $a_opening_tag . '<img src="' . $image_url . '" alt="' . $image_alt . '" class="wp-image-' . $attachment_id . '"/>' . $a_closing_tag . $caption_tag . '</figure>';
+		$figure_class = 'wp-block-image size-' . $size . ( $classname ? " $classname" : '' ) . ( $align ? " align$align" : '' ) . ( $width ? ' is-resized' : '' );
+		$image_style  = $width ? ' style="width:' . $width . '"' : '';
+
+		/*
+		 * Only `"` is escaped: it is the one character that ends the attribute early and breaks the
+		 * markup. Escaping more would double-encode alt text that callers already pass with entities.
+		 */
+		$image_alt = str_replace( '"', '&quot;', $image_alt );
+
+		$content = '<figure class="' . $figure_class . '">' . $a_opening_tag . '<img src="' . $image_url . '" alt="' . $image_alt . '" class="wp-image-' . $attachment_id . '"' . $image_style . '/>' . $a_closing_tag . $caption_tag . '</figure>';
 
 		return [
 			'blockName'    => 'core/image',
